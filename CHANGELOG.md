@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.3
+
+- Auto keeps Performance while the charger is plugged in, and puts it back within one poll if anything
+  else switches it; the quiet/medium choice applies only on battery.
+- The bar button is no longer twice as wide on Omarchy 4.6: the shell's button now adds the label's
+  width itself, so the widget stopped adding it.
+
 ## 1.3.2
 
 - A landscape banner as the marketplace preview (the card crops a strip from the centre, a tall popup

@@ -148,11 +148,13 @@ function profileFromPlatform(text, available) {
   return ""
 }
 
-// Auto: the quietest profile while the computer rests, the middle one while it
-// works, never the loudest. null = no reason to change.
-//   cpu: degrees, load: 1-minute load average, cpus: how many
-function autoTarget(cpu, load, cpus, available) {
+// Auto: on external power always Performance; on battery the quietest profile
+// while the computer rests, the middle one while it works. null = no reason to change.
+//   cpu: degrees, load: 1-minute load average, cpus: how many, onAc: charger plugged in
+function autoTarget(cpu, load, cpus, available, onAc) {
   if (available.length < 2) return null
+  // Balanced on the charger slowed the computer down for a week unnoticed.
+  if (onAc && available.indexOf("performance") >= 0) return "performance"
   var quiet = available[0]
   var busyOne = available.indexOf("balanced") >= 0 ? "balanced" : available[Math.min(1, available.length - 1)]
   var share = cpus > 0 ? load / cpus : 0

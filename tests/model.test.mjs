@@ -69,13 +69,16 @@ test("the mode in force comes from platform_profile", () => {
   assert.equal(M.profileFromPlatform("", av), "")
 })
 
-test("auto: quiet at rest, medium at work, never the loudest", () => {
+test("auto: performance on the charger; on battery quiet at rest, medium at work", () => {
   const av = ["power-saver", "balanced", "performance"]
   assert.equal(M.autoTarget(50, 1, 16, av), "power-saver")
   assert.equal(M.autoTarget(65, 12, 16, av), "balanced")
   assert.equal(M.autoTarget(80, 1, 16, av), "balanced")
   assert.equal(M.autoTarget(62, 6, 16, av), null, "in between: keep what is")
   assert.equal(M.autoTarget(50, 1, 16, ["balanced"]), null)
+  assert.equal(M.autoTarget(50, 1, 16, av, true), "performance", "charger: always performance")
+  assert.equal(M.autoTarget(80, 12, 16, av, true), "performance")
+  assert.equal(M.autoTarget(50, 1, 16, ["power-saver", "balanced"], true), "power-saver", "no performance: battery rules")
   assert.equal(M.cpuCount("0-15"), 16)
   assert.equal(M.cpuCount("0,2-5"), 5)
 })

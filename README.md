@@ -20,8 +20,9 @@ and a popup with every fan the kernel reports and its speed, temperatures by gro
 - **Modes — whatever this computer offers**, never a fixed list:
   - every profile power-profiles-daemon has (no root), quietest first, with plain names
     (power-saver → Quiet, balanced → Medium, performance → Powerful; an unknown name as it is);
-  - **Auto** (the default, when there are two or more): the quietest profile while the computer rests,
-    medium while it works (load or 70°+), never the loudest; it changes only after its reason held 20 s;
+  - **Auto** (the default, when there are two or more): Performance while the charger is plugged in (put
+    back at once if something else switches it); on battery the quietest profile while the computer
+    rests, medium while it works (load or 70°+), never the loudest, changed only after its reason held 20 s;
   - **Max**, only where a full-speed switch exists: fans at full speed. The first click opens the
     installer of a small root helper — your password is the only thing to type — and Max turns on as
     soon as it is in place; after that it needs no password. Where it works:
@@ -84,7 +85,7 @@ Without Max nothing else is left behind.
 
 | Setting | Default | |
 |---|---|---|
-| `mode` | auto | `auto`: the widget switches the power profile itself, quiet at rest and medium at work; `manual`: the mode you click stays. Clicking a mode sets this. |
+| `mode` | auto | `auto`: the widget switches the power profile itself: Performance on the charger, on battery quiet at rest and medium at work; `manual`: the mode you click stays. Clicking a mode sets this. |
 | `interval` | 3 | seconds between reads |
 | `language` | auto | `en`, `ru`, or the system locale |
 | `textSize` | Normal | Normal, Large, Extra large |

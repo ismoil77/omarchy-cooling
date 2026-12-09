@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Services.UPower
 import qs.Commons
 import qs.Ui
 import "kit" as Kit
@@ -189,12 +190,15 @@ Panel {
     autoStep()
   }
 
-  // Auto: quiet while the computer rests, medium while it works, never the
-  // loudest; a change only after its reason held for 20 s.
+  // Auto: on the charger Performance at once, whoever changed it; on battery
+  // quiet while the computer rests, medium while it works, a change only after
+  // its reason held for 20 s.
   function autoStep() {
     if (selected !== "auto" || setProc.running) { pending = ""; return }
-    var target = Model.autoTarget(cpu ? cpu.main : null, load, cpus, profiles.available)
+    var onAc = !UPower.onBattery
+    var target = Model.autoTarget(cpu ? cpu.main : null, load, cpus, profiles.available, onAc)
     if (!target || target === active) { pending = ""; return }
+    if (onAc) { pending = ""; setProfile(target); return }
     if (pending !== target) { pending = target; pendingSince = Date.now(); return }
     if (Date.now() - pendingSince >= autoHold) { pending = ""; setProfile(target) }
   }
@@ -359,13 +363,6 @@ Panel {
   implicitWidth: button.implicitWidth
   implicitHeight: button.implicitHeight
 
-  TextMetrics {
-    id: barLabelMetrics
-    font.family: button.fontFamily
-    font.pixelSize: button.fontSize
-    text: button.labelText
-  }
-
   BarIconButton {
     id: button
     anchors.fill: parent
@@ -374,7 +371,8 @@ Panel {
     labelText: root.vertical || !root.cpu ? "" : Model.deg(root.cpu.main)
     active: root.heat !== "calm"
     activeColor: root.levelBase
-    slotSize: labelText === "" ? Style.bar.iconSlot : Math.ceil(button.canvasSize + barLabelMetrics.width + Style.space(4)) + Style.space(14)
+    // Omarchy 4.6 BarIconButton adds the label's width itself (fixedWidth = slotSize + labelExtent).
+    slotSize: Style.bar.iconSlot
     tooltipText: root.opened ? "" : Model.tooltip(root.cfg, root.cpu)
     onPressed: function(b) {
       if (b === Qt.RightButton) { root.readProfiles(); root.nextProfile() }
