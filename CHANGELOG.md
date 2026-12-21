@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.1
+
+- The header icon is as tall as the name and the big figure together, one block with them; kit 2.3.1.
+
 ## 1.4.0 — nothing jumps
 
 - Picking a mode no longer moves the popup: the line that says what the mode is doing ("Auto: now
