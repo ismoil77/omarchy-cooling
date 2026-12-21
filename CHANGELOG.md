@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.5
+
+- Kit 2.7.3: no binding loop in the header.
+
 ## 1.4.4
 
 - Kit 2.7.1: two lines beside the big figure no longer run under the chip.
