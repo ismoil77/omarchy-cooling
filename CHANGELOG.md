@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.3
+
+- Kit 2.7.0: no third line in the header. The fans and their speeds stand beside the temperature; "rpm" no longer breaks from its number.
+
 ## 1.4.2
 
 - The open popup keeps its place when a label on the bar (this widget's or a neighbour's) changes

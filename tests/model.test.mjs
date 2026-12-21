@@ -40,7 +40,7 @@ test("fan rows: share of the fastest speed seen, words for a stopped fan", () =>
   assert.equal(rows[1].text, "стоит")
   const two = plain(M.fanRows(en, fans.slice(0, 2), [5000, 4000], {}))
   assert.equal(two[1].fraction, 0.8, "the slower fan is measured against the faster one")
-  assert.equal(M.headerSay(ru, rows), "2 вентилятора · 5000 об/мин")
+  assert.equal(M.headerSay(ru, rows), "2 вентилятора · 5000\u00a0об/\u2060мин")
   assert.equal(M.headerSay(en, []), "Linux sees no fans on this computer")
   assert.equal(M.headerSay(en, [rows[1]]), "1 fan · stopped")
 })
