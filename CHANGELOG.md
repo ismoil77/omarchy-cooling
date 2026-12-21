@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.2
+
+- The open popup keeps its place when a label on the bar (this widget's or a neighbour's) changes
+  width; kit 2.5.0.
+
 ## 1.4.1
 
 - The header icon is as tall as the name and the big figure together, one block with them; kit 2.4.0 (checked with check-style.sh).
