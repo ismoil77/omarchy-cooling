@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.4
+
+- Kit 2.7.1: two lines beside the big figure no longer run under the chip.
+
 ## 1.4.3
 
 - Kit 2.7.0: no third line in the header. The fans and their speeds stand beside the temperature; "rpm" no longer breaks from its number.
