@@ -106,7 +106,7 @@ Panel {
   }
   readonly property color levelBase: heat === "hot" ? skin.themed("red", Color.urgent) : heat === "warm" ? skin.themed("yellow", "#d0a215") : Color.accent
 
-  TextMetrics { id: valueMetrics; font.family: skin.fontFamily; font.pixelSize: skin.small; text: "0000 " + root.tr("rpm", { n: "" }) }
+  TextMetrics { id: valueMetrics; font.family: skin.fontFamily; font.pixelSize: skin.small; font.bold: true; font.features: { "tnum": 1 }; text: "00000 " + root.tr("rpm", { n: "" }) }
 
   // ---------- finding the sensors ----------
   Process {
@@ -388,7 +388,7 @@ Panel {
     bar: root.bar
     open: root.opened
     focusTarget: panel.loadedContent
-    contentWidth: panel.fittedContentWidth(Math.round(Style.space(380) * skin.textScale))
+    contentWidth: panel.fittedContentWidth(skin.popupWidth)
     contentHeight: panel.fittedContentHeight(panel.loadedContentHeight + skin.bottomPad)
 
     // Built the first time the popup opens, not at shell start on every monitor.
@@ -404,6 +404,9 @@ Panel {
           if (t === "r") discoverProc.running = true
           else if (t >= "1" && t <= "9" && Number(t) <= root.modes.length) root.chooseMode(root.modes[Number(t) - 1])
         }
+
+        // Soft edges instead of a hard cut while there is more to scroll.
+        Kit.ScrollFade { z: 1; anchors.fill: scroller; flick: scroller }
 
         Flickable {
           id: scroller
@@ -593,9 +596,16 @@ Panel {
                 }
               }
 
+              // Always one line kept for what the mode is doing, so picking a mode
+              // (Auto adds a line, the others take it away) does not move the popup.
+              Kit.Steady { id: modeNowHeld; value: Math.max(modeNow.implicitHeight, modeNowLine.lineSpacing) }
+              FontMetrics { id: modeNowLine; font.family: skin.fontFamily; font.pixelSize: skin.small }
+
               Text {
-                visible: text !== ""
+                id: modeNow
+                visible: root.modes.length > 0
                 width: parent.width
+                height: modeNowHeld.size
                 textFormat: Text.PlainText
                 text: root.maxOn ? root.tr("maxNow")
                     : root.selected === "auto" && root.active !== "" ? root.tr("autoNow", { mode: Model.modeLabel(root.cfg, root.active).toLowerCase() }) : ""

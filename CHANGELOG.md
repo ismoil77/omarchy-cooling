@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.0 — nothing jumps
+
+- Picking a mode no longer moves the popup: the line that says what the mode is doing ("Auto: now
+  Balanced") always keeps its place.
+- Fan speeds are measured bold, as they are drawn, with room for five digits.
+- The popup is the family's width (420) and its scrolled edges fade softly; kit 2.3.0.
+
 ## 1.3.3
 
 - Auto keeps Performance while the charger is plugged in, and puts it back within one poll if anything
