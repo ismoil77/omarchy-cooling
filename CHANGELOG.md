@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.7
+
+- Kit 2.8.1: the switch beside the name keeps its top edge.
+
 ## 1.4.6
 
 - Kit 2.8.0.
