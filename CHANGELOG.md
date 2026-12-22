@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.2
+
+- Kit 2.9.0: the square and the icon in the header are the same size in all my widgets, and the name stands level with the status.
+
 ## 1.5.1
 
 - On the charger, a machine without a Performance profile changes modes only after the reason held for 20 s, as on battery. Before, it switched at once.
