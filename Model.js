@@ -21,6 +21,7 @@ function parseDiscovery(raw) {
   if (!d || !Array.isArray(d.fans) || !Array.isArray(d.temps)) return null
   return { fans: d.fans, temps: d.temps, gpus: Array.isArray(d.gpus) ? d.gpus : [], profiles: d.profiles === true,
            platform: typeof d.platform === "string" ? d.platform : null,
+           throttle: typeof d.throttle === "string" ? d.throttle : null,
            maxFan: typeof d.maxFan === "string" ? d.maxFan : null,
            helper: d.helper === true }
 }
@@ -59,10 +60,40 @@ function groups(temps, values) {
   return out
 }
 
+// The temperature "hot" starts at.
+function hotFrom(cpu) { return cpu && cpu.crit ? Math.min(90, cpu.crit - 10) : 90 }
+
+// The last 10 minutes: one point every SAMPLE_SEC seconds, { at, t, slowMs }.
+// After a sleep the old points are from another time and are dropped.
+var SAMPLE_SEC = 5
+var SAMPLES = 121
+
+function addSample(list, at, t, slowMs) {
+  var last = list.length ? list[list.length - 1] : null
+  var kept = last && Math.abs(at - last.at) > 60000 ? [] : list.slice(-(SAMPLES - 1))
+  return kept.concat([{ at: at, t: t, slowMs: slowMs }])
+}
+
+// The chart's share of its height: 30° at the bottom, the processor's limit at the top.
+function chartShare(t, cpu) {
+  var top = cpu && cpu.crit ? Math.max(cpu.crit, hotFrom(cpu) + 5) : 100
+  return Math.max(0, Math.min(1, (t - 30) / (top - 30)))
+}
+
+// "peak 97° · slowed 12 s"; the second part only when it happened.
+function historyHint(cfg, list) {
+  if (list.length < 2) return ""
+  var peak = Math.max.apply(null, list.map(function(s) { return s.t }))
+  var out = tr(cfg, "peak", { t: deg(peak) })
+  var from = list[0].slowMs, to = list[list.length - 1].slowMs
+  var sec = from === null || to === null ? 0 : Math.round((to - from) / 1000)
+  return sec >= 1 ? out + " · " + tr(cfg, "slowed", { n: sec }) : out
+}
+
 // cool / warm / hot for the processor: hot near its limit (or 90°), warm from 75°.
 function level(cpu) {
   if (!cpu || cpu.main === null) return "calm"
-  var hot = cpu.crit ? Math.min(90, cpu.crit - 10) : 90
+  var hot = hotFrom(cpu)
   var t = Math.max(cpu.main, cpu.hottest || 0)
   return t >= hot ? "hot" : t >= 75 ? "warm" : "calm"
 }

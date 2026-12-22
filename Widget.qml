@@ -3,13 +3,14 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.UPower
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "kit" as Kit
 import "Model.js" as Model
 import "kit/I18n.js" as I18n
 
 // Cooling widget: the processor's temperature in the bar, coloured as it
-// heats; the popup lists every fan with its speed, the temperatures by group
+// heats; the popup shows its last 10 minutes and lists every fan with its speed, the temperatures by group
 // (processor, graphics, SSD, board) and the power mode (power-profiles-daemon,
 // no root). Works with whatever hwmon reports; says so when there is no fan.
 //
@@ -91,6 +92,10 @@ Panel {
 
   readonly property var tempGroups: Model.groups(found ? found.temps : [], tempValues)
   readonly property var cpu: tempGroups.filter(function(g) { return g.group === "cpu" })[0] || tempGroups[0] || null
+  // [{ at, t, slowMs }], the processor over the last 10 minutes, for the chart.
+  property var history: []
+  // A level line where "hot" starts, across the whole chart.
+  readonly property var hotLine: { var h = Model.chartShare(Model.hotFrom(cpu), cpu), out = []; for (var i = 0; i < Model.SAMPLES; i++) out.push(h); return out }
   readonly property var fans: Model.fanRows(cfg, found ? found.fans : [], fanValues, peaks)
   readonly property string heat: Model.level(cpu)
   readonly property string kitLevel: Model.kitLevel(heat)
@@ -104,7 +109,7 @@ Panel {
     fontFamily: root.bar ? root.bar.fontFamily : Style.font.family
     themeColors: themePalette.colors
   }
-  readonly property color levelBase: heat === "hot" ? skin.themed("red", Color.urgent) : heat === "warm" ? skin.themed("yellow", "#d0a215") : Color.accent
+  readonly property color levelBase: heat === "hot" ? skin.themed("red", Commons.Color.urgent) : heat === "warm" ? skin.themed("yellow", "#d0a215") : Commons.Color.accent
 
   TextMetrics { id: valueMetrics; font.family: skin.fontFamily; font.pixelSize: skin.small; font.bold: true; font.features: { "tnum": 1 }; text: "00000 " + root.tr("rpm", { n: "" }) }
 
@@ -139,6 +144,7 @@ Panel {
   // The mode in force and the full-speed switch: readable by anyone, so the
   // popup always shows what is true, whoever changed it.
   FileView { id: platformFile; path: root.found && root.found.platform ? root.found.platform : ""; blockLoading: true }
+  FileView { id: throttleFile; path: root.found && root.found.throttle ? root.found.throttle : ""; blockLoading: true }
   // Written by the helper while Max is on, whatever the hardware.
   FileView { id: pwmFile; path: root.found && root.found.maxFan ? "/run/ismoil-fans/max" : ""; blockLoading: true; printErrors: false }
   FileView { id: loadFile; path: "/proc/loadavg"; blockLoading: true }
@@ -330,6 +336,19 @@ Panel {
     onTriggered: root.poll()
   }
 
+  // Even steps whatever the polling does (it is faster while the popup is open):
+  // the last reading, no extra sensor read, plus the kernel's slowed-down counter.
+  Timer {
+    interval: Model.SAMPLE_SEC * 1000
+    running: root.found !== null
+    repeat: true
+    onTriggered: {
+      if (!root.cpu || root.cpu.main === null) return
+      if (throttleFile.path !== "") throttleFile.reload()
+      root.history = Model.addSample(root.history, Date.now(), root.cpu.main, Model.reading(throttleFile.text()))
+    }
+  }
+
   Timer {
     interval: 5000
     running: root.opened && root.nvidia !== null
@@ -435,6 +454,99 @@ Panel {
               chip: root.cpu ? root.tr(root.heat) : ""
               tone: skin.levelFill(root.kitLevel)
               toneText: skin.levelText(root.kitLevel)
+            }
+
+            // ---------- Mode: whatever this computer offers ----------
+            Kit.Section {
+              visible: root.found !== null
+              width: parent.width
+              look: skin
+              caption: root.tr("sectionMode")
+              hint: root.modes.length > 0 ? root.tr("modeHint") : ""
+
+              Text {
+                visible: root.modes.length === 0
+                width: parent.width
+                textFormat: Text.PlainText
+                text: root.tr("noModes")
+                color: skin.dim
+                font.family: skin.fontFamily
+                font.pixelSize: skin.small
+                wrapMode: Text.WordWrap
+              }
+
+              Flow {
+                visible: root.modes.length > 0
+                width: parent.width
+                spacing: Style.space(6)
+
+                Repeater {
+                  model: root.modes
+                  delegate: Kit.ActionButton {
+                    required property var modelData
+                    // Up to four share the line evenly; more keep their own width and wrap.
+                    width: root.modes.length <= 4 ? (parent.width - parent.spacing * (root.modes.length - 1)) / root.modes.length : implicitWidth
+                    look: skin
+                    compact: true
+                    text: Model.modeLabel(root.cfg, modelData)
+                    selected: root.selected === modelData
+                    danger: modelData === "max" && root.maxOn
+                    onClicked: root.chooseMode(modelData)
+                  }
+                }
+              }
+
+              // Always one line kept for what the mode is doing, so picking a mode
+              // (Auto adds a line, the others take it away) does not move the popup.
+              Kit.Steady { id: modeNowHeld; value: Math.max(modeNow.implicitHeight, modeNowLine.lineSpacing) }
+              FontMetrics { id: modeNowLine; font.family: skin.fontFamily; font.pixelSize: skin.small }
+
+              Text {
+                id: modeNow
+                visible: root.modes.length > 0
+                width: parent.width
+                height: modeNowHeld.size
+                textFormat: Text.PlainText
+                text: root.maxOn ? root.tr("maxNow")
+                    : root.selected === "auto" && root.active !== "" ? root.tr("autoNow", { mode: Model.modeLabel(root.cfg, root.active).toLowerCase() }) : ""
+                color: root.maxOn ? skin.badText : skin.dim
+                font.family: skin.fontFamily
+                font.pixelSize: skin.small
+                wrapMode: Text.WordWrap
+              }
+
+              Text {
+                visible: root.maxAfterInstall
+                width: parent.width
+                textFormat: Text.PlainText
+                text: root.tr("installing")
+                color: skin.warnText
+                font.family: skin.fontFamily
+                font.pixelSize: skin.small
+                wrapMode: Text.WordWrap
+              }
+            }
+
+            // ---------- The last 10 minutes ----------
+            Kit.Section {
+              visible: root.cpu !== null
+              width: parent.width
+              look: skin
+              caption: root.tr("sectionHistory")
+              hint: Model.historyHint(root.cfg, root.history)
+
+              Kit.AreaChart {
+                width: parent.width
+                look: skin
+                live: root.opened
+                capacity: Model.SAMPLES
+                leftLabel: root.tr("chartAgo")
+                rightLabel: root.tr("chartNow")
+                series: [
+                  { values: root.history.map(function(s) { return Model.chartShare(s.t, root.cpu) }), color: skin.accentFill, fill: true },
+                  { values: root.hotLine, color: skin.bad, dashed: true, label: root.tr("chartHot", { t: Model.deg(Model.hotFrom(root.cpu)) }) }
+                ]
+              }
             }
 
             // ---------- Fans ----------
@@ -558,75 +670,6 @@ Panel {
                 label: root.tr("groupGpu") + " · NVIDIA"
                 value: root.gpuAsleep ? root.tr("gpuAsleep") : Model.deg(root.gpuTemp)
                 valueColor: root.gpuAsleep ? skin.dim : skin.ink
-              }
-            }
-
-            // ---------- Mode: whatever this computer offers ----------
-            Kit.Section {
-              visible: root.found !== null
-              width: parent.width
-              look: skin
-              caption: root.tr("sectionMode")
-              hint: root.modes.length > 0 ? root.tr("modeHint") : ""
-
-              Text {
-                visible: root.modes.length === 0
-                width: parent.width
-                textFormat: Text.PlainText
-                text: root.tr("noModes")
-                color: skin.dim
-                font.family: skin.fontFamily
-                font.pixelSize: skin.small
-                wrapMode: Text.WordWrap
-              }
-
-              Flow {
-                visible: root.modes.length > 0
-                width: parent.width
-                spacing: Style.space(6)
-
-                Repeater {
-                  model: root.modes
-                  delegate: Kit.ActionButton {
-                    required property var modelData
-                    look: skin
-                    compact: true
-                    text: Model.modeLabel(root.cfg, modelData)
-                    selected: root.selected === modelData
-                    danger: modelData === "max" && root.maxOn
-                    onClicked: root.chooseMode(modelData)
-                  }
-                }
-              }
-
-              // Always one line kept for what the mode is doing, so picking a mode
-              // (Auto adds a line, the others take it away) does not move the popup.
-              Kit.Steady { id: modeNowHeld; value: Math.max(modeNow.implicitHeight, modeNowLine.lineSpacing) }
-              FontMetrics { id: modeNowLine; font.family: skin.fontFamily; font.pixelSize: skin.small }
-
-              Text {
-                id: modeNow
-                visible: root.modes.length > 0
-                width: parent.width
-                height: modeNowHeld.size
-                textFormat: Text.PlainText
-                text: root.maxOn ? root.tr("maxNow")
-                    : root.selected === "auto" && root.active !== "" ? root.tr("autoNow", { mode: Model.modeLabel(root.cfg, root.active).toLowerCase() }) : ""
-                color: root.maxOn ? skin.badText : skin.dim
-                font.family: skin.fontFamily
-                font.pixelSize: skin.small
-                wrapMode: Text.WordWrap
-              }
-
-              Text {
-                visible: root.maxAfterInstall
-                width: parent.width
-                textFormat: Text.PlainText
-                text: root.tr("installing")
-                color: skin.warnText
-                font.family: skin.fontFamily
-                font.pixelSize: skin.small
-                wrapMode: Text.WordWrap
               }
             }
 

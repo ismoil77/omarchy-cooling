@@ -66,6 +66,12 @@ class Discover(unittest.TestCase):
         put(root, "class/hwmon/hwmon0/name", "acpi_fan\n"); put(root, "class/hwmon/hwmon0/fan1_input", "1200\n")
         self.assertEqual([f["driver"] for f in discover.discover(root)["fans"]], ["acpi_fan"])
 
+    def test_the_slowed_by_heat_counter_only_where_the_kernel_has_it(self):
+        root = self.sysfs()
+        self.assertIsNone(discover.discover(root)["throttle"])
+        put(root, "devices/system/cpu/cpu0/thermal_throttle/package_throttle_total_time_ms", "0\n")
+        self.assertTrue(discover.discover(root)["throttle"].endswith("package_throttle_total_time_ms"))
+
     def test_no_sysfs_means_nothing_not_a_crash(self):
         d = discover.discover("/nonexistent")
         self.assertEqual((d["fans"], d["temps"], d["gpus"]), ([], [], []))
