@@ -194,6 +194,10 @@ function autoTarget(cpu, load, cpus, available, onAc) {
   return null
 }
 
+// Only the charger's Performance is set without waiting. A machine without that
+// profile rests and works on the charger as on battery, so it waits there too.
+function autoAtOnce(target, onAc) { return onAc && target === "performance" }
+
 // /sys/devices/system/cpu/online "0-15" or "0,2-5" -> how many.
 function cpuCount(text) {
   var n = 0

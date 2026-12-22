@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.1
+
+- On the charger, a machine without a Performance profile changes modes only after the reason held for 20 s, as on battery. Before, it switched at once.
+- The description and the "Power mode" setting say that Auto switches to Performance on the charger and sets it again if another program changes the mode.
+
 ## 1.5.0
 
 - The last 10 minutes of the processor's temperature as a chart, with the line where "hot" starts and the peak.
