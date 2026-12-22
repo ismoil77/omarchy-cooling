@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "ismoil.fans",
   "name": "Cooling",
-  "version": "1.4.8",
+  "version": "1.5.0",
   "author": "ismoil",
   "license": "MIT",
   "description": "Fans and temperatures on any machine, with the power modes it offers: Auto keeps it quiet at rest and medium at work, Max spins the fans to full speed (optional root helper). Says so when Linux sees no fan. No process per reading. English and Russian.",

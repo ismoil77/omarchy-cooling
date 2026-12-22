@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.0
+
+- The last 10 minutes of the processor's temperature as a chart, with the line where "hot" starts and the peak.
+- On Intel, how long the processor was slowed down by heat in that time, shown only when it happened.
+
 ## 1.4.8
 
 - Kit 2.8.2: the big figure no longer touches the switch beside the name.

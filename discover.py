@@ -17,6 +17,8 @@ human words:
                                                     knows: hwmon pwmN_enable (not on a
                                                     GPU), thinkpad_acpi with fan_control,
                                                     msi-ec cooler_boost
+  throttle  path or null                            how long the processor ran slowed down
+                                                    by heat since boot, ms (Intel only)
   helper    bool                                    the root helper for full speed is installed
 
   discover.py [SYSFS_ROOT]     (a fake /sys for tests)
@@ -128,10 +130,12 @@ def discover(root="/sys"):
     if max_fan is None and os.path.exists(os.path.join(root, "devices", "platform", "msi-ec", "cooler_boost")):
         max_fan = "msi-ec"
     platform = os.path.join(root, "firmware", "acpi", "platform_profile")
+    throttle = os.path.join(root, "devices", "system", "cpu", "cpu0", "thermal_throttle", "package_throttle_total_time_ms")
     return {"fans": fans, "temps": temps, "gpus": gpus,
             "profiles": shutil.which("powerprofilesctl") is not None,
             "platform": platform if os.path.exists(platform) else None,
             "maxFan": max_fan,
+            "throttle": throttle if number(throttle) is not None else None,
             "helper": os.access(HELPER, os.X_OK)}
 
 

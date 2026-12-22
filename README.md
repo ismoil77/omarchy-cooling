@@ -17,6 +17,9 @@ and a popup with every fan the kernel reports and its speed, temperatures by gro
 - **Temperatures**: processor (package and the hottest core), graphics, SSD, board.
   A discrete NVIDIA GPU is read with `nvidia-smi` only while the popup is open, and only when it is
   awake: a sleeping GPU is never woken (that would drain the battery).
+- **The last 10 minutes** of the processor's temperature as a chart, with the line where "hot" starts and
+  the peak. On Intel it also says for how long the processor was slowed down by heat, when it was
+  (the kernel's own `thermal_throttle` counter).
 - **Modes — whatever this computer offers**, never a fixed list:
   - every profile power-profiles-daemon has (no root), quietest first, with plain names
     (power-saver → Quiet, balanced → Medium, performance → Powerful; an unknown name as it is);
@@ -42,7 +45,7 @@ and a popup with every fan the kernel reports and its speed, temperatures by gro
 ## Light on the system
 
 `discover.py` finds the sensors once (and when the popup opens); after that sensor files are re-read in
-place every `interval` seconds, with no process. While the popup is closed only the processor's
+place every `interval` seconds, with no process. The chart keeps every fifth second of the same readings. While the popup is closed only the processor's
 sensors are read (plus the load and the mode in force while Auto decides); fans, SSD and board wait for
 the popup, which is built the first time it opens. In Auto the widget runs `powerprofilesctl set` when
 it changes the mode, and nothing else.

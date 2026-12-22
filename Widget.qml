@@ -9,7 +9,7 @@ import "Model.js" as Model
 import "kit/I18n.js" as I18n
 
 // Cooling widget: the processor's temperature in the bar, coloured as it
-// heats; the popup lists every fan with its speed, the temperatures by group
+// heats; the popup shows its last 10 minutes and lists every fan with its speed, the temperatures by group
 // (processor, graphics, SSD, board) and the power mode (power-profiles-daemon,
 // no root). Works with whatever hwmon reports; says so when there is no fan.
 //
@@ -91,6 +91,10 @@ Panel {
 
   readonly property var tempGroups: Model.groups(found ? found.temps : [], tempValues)
   readonly property var cpu: tempGroups.filter(function(g) { return g.group === "cpu" })[0] || tempGroups[0] || null
+  // [{ at, t, slowMs }], the processor over the last 10 minutes, for the chart.
+  property var history: []
+  // A level line where "hot" starts, across the whole chart.
+  readonly property var hotLine: { var h = Model.chartShare(Model.hotFrom(cpu), cpu), out = []; for (var i = 0; i < Model.SAMPLES; i++) out.push(h); return out }
   readonly property var fans: Model.fanRows(cfg, found ? found.fans : [], fanValues, peaks)
   readonly property string heat: Model.level(cpu)
   readonly property string kitLevel: Model.kitLevel(heat)
@@ -139,6 +143,7 @@ Panel {
   // The mode in force and the full-speed switch: readable by anyone, so the
   // popup always shows what is true, whoever changed it.
   FileView { id: platformFile; path: root.found && root.found.platform ? root.found.platform : ""; blockLoading: true }
+  FileView { id: throttleFile; path: root.found && root.found.throttle ? root.found.throttle : ""; blockLoading: true }
   // Written by the helper while Max is on, whatever the hardware.
   FileView { id: pwmFile; path: root.found && root.found.maxFan ? "/run/ismoil-fans/max" : ""; blockLoading: true; printErrors: false }
   FileView { id: loadFile; path: "/proc/loadavg"; blockLoading: true }
@@ -330,6 +335,19 @@ Panel {
     onTriggered: root.poll()
   }
 
+  // Even steps whatever the polling does (it is faster while the popup is open):
+  // the last reading, no extra sensor read, plus the kernel's slowed-down counter.
+  Timer {
+    interval: Model.SAMPLE_SEC * 1000
+    running: root.found !== null
+    repeat: true
+    onTriggered: {
+      if (!root.cpu || root.cpu.main === null) return
+      if (throttleFile.path !== "") throttleFile.reload()
+      root.history = Model.addSample(root.history, Date.now(), root.cpu.main, Model.reading(throttleFile.text()))
+    }
+  }
+
   Timer {
     interval: 5000
     running: root.opened && root.nvidia !== null
@@ -435,6 +453,28 @@ Panel {
               chip: root.cpu ? root.tr(root.heat) : ""
               tone: skin.levelFill(root.kitLevel)
               toneText: skin.levelText(root.kitLevel)
+            }
+
+            // ---------- The last 10 minutes ----------
+            Kit.Section {
+              visible: root.cpu !== null
+              width: parent.width
+              look: skin
+              caption: root.tr("sectionHistory")
+              hint: Model.historyHint(root.cfg, root.history)
+
+              Kit.AreaChart {
+                width: parent.width
+                look: skin
+                live: root.opened
+                capacity: Model.SAMPLES
+                leftLabel: root.tr("chartAgo")
+                rightLabel: root.tr("chartNow")
+                series: [
+                  { values: root.history.map(function(s) { return Model.chartShare(s.t, root.cpu) }), color: skin.accentFill, fill: true },
+                  { values: root.hotLine, color: skin.bad, dashed: true, label: root.tr("chartHot", { t: Model.deg(Model.hotFrom(root.cpu)) }) }
+                ]
+              }
             }
 
             // ---------- Fans ----------

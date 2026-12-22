@@ -99,3 +99,28 @@ test("the manifest fits the marketplace limits", () => {
   assert.ok(m.description.length <= 500, "description " + m.description.length)
   assert.ok(m.name.length <= 120)
 })
+
+test("the last 10 minutes: even points, a fixed length, nothing from before a sleep", () => {
+  let list = []
+  for (let i = 0; i < 200; i++) list = M.addSample(list, i * 5000, 50 + (i === 150 ? 47 : 0), i * 100)
+  assert.equal(list.length, M.SAMPLES)
+  assert.equal(list[0].at, (200 - M.SAMPLES) * 5000)
+  assert.equal(M.historyHint(en, list), "peak 97° · slowed 12 s")
+  assert.equal(M.historyHint(ru, list), "пик 97° · тормозил 12 с")
+  assert.equal(M.historyHint(en, list.map(s => ({ ...s, slowMs: null }))), "peak 97°", "no counter (AMD): only the peak")
+  assert.equal(M.historyHint(en, list.map(s => ({ ...s, slowMs: 500 }))), "peak 97°", "it did not happen: not mentioned")
+  assert.equal(M.historyHint(en, []), "")
+  assert.equal(M.addSample(list, 200 * 5000 + 3600e3, 40, 0).length, 1, "woke up after an hour")
+})
+
+test("the chart runs from 30° to the processor's limit, the hot line inside it", () => {
+  const cpu = { main: 60, hottest: 60, crit: 100 }
+  assert.equal(M.chartShare(30, cpu), 0)
+  assert.equal(M.chartShare(65, cpu), 0.5)
+  assert.equal(M.chartShare(120, cpu), 1)
+  assert.equal(M.hotFrom(cpu), 90)
+  assert.equal(M.hotFrom({ main: 60, crit: 95 }), 85)
+  assert.equal(M.hotFrom(null), 90)
+  assert.ok(M.chartShare(M.hotFrom(cpu), cpu) < 1)
+  assert.equal(M.level({ main: 90, hottest: 90, crit: 100 }), "hot")
+})
