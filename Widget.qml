@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.UPower
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "kit" as Kit
 import "Model.js" as Model
@@ -108,7 +109,7 @@ Panel {
     fontFamily: root.bar ? root.bar.fontFamily : Style.font.family
     themeColors: themePalette.colors
   }
-  readonly property color levelBase: heat === "hot" ? skin.themed("red", Color.urgent) : heat === "warm" ? skin.themed("yellow", "#d0a215") : Color.accent
+  readonly property color levelBase: heat === "hot" ? skin.themed("red", Commons.Color.urgent) : heat === "warm" ? skin.themed("yellow", "#d0a215") : Commons.Color.accent
 
   TextMetrics { id: valueMetrics; font.family: skin.fontFamily; font.pixelSize: skin.small; font.bold: true; font.features: { "tnum": 1 }; text: "00000 " + root.tr("rpm", { n: "" }) }
 
@@ -455,6 +456,77 @@ Panel {
               toneText: skin.levelText(root.kitLevel)
             }
 
+            // ---------- Mode: whatever this computer offers ----------
+            Kit.Section {
+              visible: root.found !== null
+              width: parent.width
+              look: skin
+              caption: root.tr("sectionMode")
+              hint: root.modes.length > 0 ? root.tr("modeHint") : ""
+
+              Text {
+                visible: root.modes.length === 0
+                width: parent.width
+                textFormat: Text.PlainText
+                text: root.tr("noModes")
+                color: skin.dim
+                font.family: skin.fontFamily
+                font.pixelSize: skin.small
+                wrapMode: Text.WordWrap
+              }
+
+              Flow {
+                visible: root.modes.length > 0
+                width: parent.width
+                spacing: Style.space(6)
+
+                Repeater {
+                  model: root.modes
+                  delegate: Kit.ActionButton {
+                    required property var modelData
+                    // Up to four share the line evenly; more keep their own width and wrap.
+                    width: root.modes.length <= 4 ? (parent.width - parent.spacing * (root.modes.length - 1)) / root.modes.length : implicitWidth
+                    look: skin
+                    compact: true
+                    text: Model.modeLabel(root.cfg, modelData)
+                    selected: root.selected === modelData
+                    danger: modelData === "max" && root.maxOn
+                    onClicked: root.chooseMode(modelData)
+                  }
+                }
+              }
+
+              // Always one line kept for what the mode is doing, so picking a mode
+              // (Auto adds a line, the others take it away) does not move the popup.
+              Kit.Steady { id: modeNowHeld; value: Math.max(modeNow.implicitHeight, modeNowLine.lineSpacing) }
+              FontMetrics { id: modeNowLine; font.family: skin.fontFamily; font.pixelSize: skin.small }
+
+              Text {
+                id: modeNow
+                visible: root.modes.length > 0
+                width: parent.width
+                height: modeNowHeld.size
+                textFormat: Text.PlainText
+                text: root.maxOn ? root.tr("maxNow")
+                    : root.selected === "auto" && root.active !== "" ? root.tr("autoNow", { mode: Model.modeLabel(root.cfg, root.active).toLowerCase() }) : ""
+                color: root.maxOn ? skin.badText : skin.dim
+                font.family: skin.fontFamily
+                font.pixelSize: skin.small
+                wrapMode: Text.WordWrap
+              }
+
+              Text {
+                visible: root.maxAfterInstall
+                width: parent.width
+                textFormat: Text.PlainText
+                text: root.tr("installing")
+                color: skin.warnText
+                font.family: skin.fontFamily
+                font.pixelSize: skin.small
+                wrapMode: Text.WordWrap
+              }
+            }
+
             // ---------- The last 10 minutes ----------
             Kit.Section {
               visible: root.cpu !== null
@@ -598,75 +670,6 @@ Panel {
                 label: root.tr("groupGpu") + " · NVIDIA"
                 value: root.gpuAsleep ? root.tr("gpuAsleep") : Model.deg(root.gpuTemp)
                 valueColor: root.gpuAsleep ? skin.dim : skin.ink
-              }
-            }
-
-            // ---------- Mode: whatever this computer offers ----------
-            Kit.Section {
-              visible: root.found !== null
-              width: parent.width
-              look: skin
-              caption: root.tr("sectionMode")
-              hint: root.modes.length > 0 ? root.tr("modeHint") : ""
-
-              Text {
-                visible: root.modes.length === 0
-                width: parent.width
-                textFormat: Text.PlainText
-                text: root.tr("noModes")
-                color: skin.dim
-                font.family: skin.fontFamily
-                font.pixelSize: skin.small
-                wrapMode: Text.WordWrap
-              }
-
-              Flow {
-                visible: root.modes.length > 0
-                width: parent.width
-                spacing: Style.space(6)
-
-                Repeater {
-                  model: root.modes
-                  delegate: Kit.ActionButton {
-                    required property var modelData
-                    look: skin
-                    compact: true
-                    text: Model.modeLabel(root.cfg, modelData)
-                    selected: root.selected === modelData
-                    danger: modelData === "max" && root.maxOn
-                    onClicked: root.chooseMode(modelData)
-                  }
-                }
-              }
-
-              // Always one line kept for what the mode is doing, so picking a mode
-              // (Auto adds a line, the others take it away) does not move the popup.
-              Kit.Steady { id: modeNowHeld; value: Math.max(modeNow.implicitHeight, modeNowLine.lineSpacing) }
-              FontMetrics { id: modeNowLine; font.family: skin.fontFamily; font.pixelSize: skin.small }
-
-              Text {
-                id: modeNow
-                visible: root.modes.length > 0
-                width: parent.width
-                height: modeNowHeld.size
-                textFormat: Text.PlainText
-                text: root.maxOn ? root.tr("maxNow")
-                    : root.selected === "auto" && root.active !== "" ? root.tr("autoNow", { mode: Model.modeLabel(root.cfg, root.active).toLowerCase() }) : ""
-                color: root.maxOn ? skin.badText : skin.dim
-                font.family: skin.fontFamily
-                font.pixelSize: skin.small
-                wrapMode: Text.WordWrap
-              }
-
-              Text {
-                visible: root.maxAfterInstall
-                width: parent.width
-                textFormat: Text.PlainText
-                text: root.tr("installing")
-                color: skin.warnText
-                font.family: skin.fontFamily
-                font.pixelSize: skin.small
-                wrapMode: Text.WordWrap
               }
             }
 

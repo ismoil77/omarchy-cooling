@@ -4,6 +4,8 @@
 
 - The last 10 minutes of the processor's temperature as a chart, with the line where "hot" starts and the peak.
 - On Intel, how long the processor was slowed down by heat in that time, shown only when it happened.
+- The power mode stands right under the header, its buttons share the line evenly.
+- Colours are qualified (`Commons.Color`), as Omarchy asks for Qt 6.12.
 
 ## 1.4.8
 
