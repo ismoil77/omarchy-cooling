@@ -196,15 +196,15 @@ Panel {
     autoStep()
   }
 
-  // Auto: on the charger Performance at once, whoever changed it; on battery
-  // quiet while the computer rests, medium while it works, a change only after
-  // its reason held for 20 s.
+  // Auto: on the charger Performance at once, whoever changed it; on battery, or
+  // where there is no Performance, quiet while the computer rests, medium while
+  // it works, a change only after its reason held for 20 s.
   function autoStep() {
     if (selected !== "auto" || setProc.running) { pending = ""; return }
     var onAc = !UPower.onBattery
     var target = Model.autoTarget(cpu ? cpu.main : null, load, cpus, profiles.available, onAc)
     if (!target || target === active) { pending = ""; return }
-    if (onAc) { pending = ""; setProfile(target); return }
+    if (Model.autoAtOnce(target, onAc)) { pending = ""; setProfile(target); return }
     if (pending !== target) { pending = target; pendingSince = Date.now(); return }
     if (Date.now() - pendingSince >= autoHold) { pending = ""; setProfile(target) }
   }
