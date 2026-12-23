@@ -235,6 +235,12 @@ function autoTarget(cpu, load, cpus, available, onAc) {
 var FANS_FULL_FROM = 75
 var FANS_AUTO_FROM = 60
 var FANS_MIN_MS = 60000
+// Whether the popup asks if Auto may run the fans: only with the helper in place
+// and Auto on, until it is answered, or when asked for again.
+function askAutoFans(canRun, autoPicked, allowed, answered, again) {
+  return canRun && autoPicked && (again || (!allowed && !answered))
+}
+
 function autoFans(full, mean, ranMs) {
   if (mean === null) return null
   if (!full) return mean >= FANS_FULL_FROM ? "max" : null

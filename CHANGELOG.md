@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.2
+
+- The popup asks once whether Auto may run the fans, with Allow and Don't allow. After the answer, the text and the button are gone. Click Auto again to change the answer.
+- If you already allowed it in 1.6.1, it stays allowed and nothing is asked.
+
 ## 1.6.1
 
 - Auto runs the fans only if you allow it. The permission is off by default, also after an update from 1.6.0, and has its own button in the popup and its own setting. Without it, only your click on a mode starts the root helper.

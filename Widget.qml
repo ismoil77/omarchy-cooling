@@ -53,12 +53,20 @@ Panel {
   // "auto" (the widget picks quiet or medium) or "manual" (what was clicked stays).
   readonly property string modeSetting: String(setting("mode", "auto"))
   // Auto may start the root helper only after a separate yes: off until it is
-  // turned on in the popup or the settings, also after an update.
+  // given in the popup or the settings, also after an update.
   readonly property bool autoFansOn: setting("autoFans", false) === true
   onAutoFansOnChanged: {
     autoFansFailed = false
     // Turned off while Auto had the fans at full speed: give them back.
     if (!autoFansOn && modeSetting === "auto" && (maxOn || helperProc.running)) runHelper("auto")
+  }
+  // The popup asks for that yes once; a click on the lit Auto brings the question back.
+  readonly property bool autoFansAnswered: setting("autoFansAnswered", false) === true
+  property bool autoFansAgain: false
+  readonly property bool autoFansAsking: Model.askAutoFans(!!(found && found.maxFan && found.helper), selected === "auto", autoFansOn, autoFansAnswered, autoFansAgain)
+  function answerAutoFans(yes) {
+    autoFansAgain = false
+    saveSetting({ autoFans: yes, autoFansAnswered: true })
   }
   property string platformText: ""
   property string pwmText: ""
@@ -416,6 +424,7 @@ Panel {
   }
 
   onOpenedChanged: {
+    autoFansAgain = false
     if (!opened) return
     discoverProc.running = true
     readProfiles()
@@ -549,7 +558,10 @@ Panel {
                     text: Model.modeLabel(root.cfg, modelData)
                     selected: root.selected === modelData
                     danger: modelData === "max" && root.selected === "max"
-                    onClicked: root.chooseMode(modelData)
+                    onClicked: {
+                      root.autoFansAgain = modelData === "auto" && root.selected === "auto" && !root.autoFansAsking
+                      root.chooseMode(modelData)
+                    }
                   }
                 }
               }
@@ -573,27 +585,23 @@ Panel {
                 wrapMode: Text.WordWrap
               }
 
-              // The separate yes for Auto and the root helper. Shown in every mode, so
-              // picking a mode does not move the popup.
+              // The separate yes for Auto and the root helper: asked once, when Auto is
+              // on, and gone after the answer. A click on the lit Auto asks again.
               Text {
-                visible: autoFansButton.visible
+                visible: root.autoFansAsking
                 width: parent.width
                 textFormat: Text.PlainText
-                text: root.tr("autoFansSay")
-                color: skin.dim
+                text: root.tr("autoFansAsk")
+                color: skin.ink
                 font.family: skin.fontFamily
                 font.pixelSize: skin.small
                 wrapMode: Text.WordWrap
               }
-              Kit.ActionButton {
-                id: autoFansButton
-                visible: !!(root.found && root.found.maxFan && root.found.helper)
+              Kit.ActionRow {
+                visible: root.autoFansAsking
                 width: parent.width
-                look: skin
-                compact: true
-                sizeSamples: [root.tr("autoFansAllow"), root.tr("autoFansForbid")]
-                text: root.tr(root.autoFansOn ? "autoFansForbid" : "autoFansAllow")
-                onClicked: root.saveSetting({ autoFans: !root.autoFansOn })
+                Kit.ActionButton { look: skin; compact: true; text: root.tr("autoFansAllow"); selected: root.autoFansOn; onClicked: root.answerAutoFans(true) }
+                Kit.ActionButton { look: skin; compact: true; text: root.tr("autoFansForbid"); selected: root.autoFansAnswered && !root.autoFansOn; onClicked: root.answerAutoFans(false) }
               }
 
               Text {
