@@ -215,11 +215,22 @@ Panel {
   property real fullSince: 0
   property bool autoFansFailed: false
   function autoFansStep(mean) {
-    if (autoFansFailed || helperProc.running || !found.maxFan) return
-    var want = Model.autoFans(maxOn, mean, Date.now() - fullSince)
-    if (!want) return
-    if (!helperOk) { helperFile.reload(); helperText = helperFile.text() }
-    if (helperOk) runHelper(want, true)
+    if (autoFansFailed || helperProc.running || autoFansTurn.running || !found.maxFan) return
+    if (Model.autoFans(maxOn, mean, Date.now() - fullSince)) { autoFansTurn.interval = 1 + Math.round(Math.random() * 2500); autoFansTurn.restart() }
+  }
+
+  // The bar on each monitor decides at the same moment. Each waits a different
+  // while and looks again, so the second one sees the first one's switch.
+  Timer {
+    id: autoFansTurn
+    onTriggered: {
+      if (root.selected !== "auto" || helperProc.running) return
+      root.readFansFull()
+      var want = Model.autoFans(root.maxOn, Model.steadyTemp(root.readings), Date.now() - root.fullSince)
+      if (!want) return
+      if (!root.helperOk) { helperFile.reload(); root.helperText = helperFile.text() }
+      if (root.helperOk) root.runHelper(want, true)
+    }
   }
 
   // Auto: on the charger Performance at once, whoever changed it; on battery, or
