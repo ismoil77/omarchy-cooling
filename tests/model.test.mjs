@@ -149,11 +149,12 @@ test("auto fans: full when it stays hot, automatic once cool and a minute has pa
   assert.equal(M.autoFans(true, 55, 60000), "auto")
 })
 
-test("the question about the fans: once, only with the helper and Auto, again on request", () => {
+test("the question about the fans: one yes ends it, after a no a click on Auto asks again", () => {
   assert.equal(M.askAutoFans(true, true, false, false, false), true)
   assert.equal(M.askAutoFans(true, true, false, true, false), false, "said no")
   assert.equal(M.askAutoFans(true, true, true, false, false), false, "allowed in 1.6.1")
-  assert.equal(M.askAutoFans(true, true, true, true, true), true, "asked for again")
+  assert.equal(M.askAutoFans(true, true, false, true, true), true, "said no, clicked Auto again")
+  assert.equal(M.askAutoFans(true, true, true, true, true), false, "one yes is enough")
   assert.equal(M.askAutoFans(false, true, false, false, true), false, "no helper")
   assert.equal(M.askAutoFans(true, false, false, false, true), false, "not Auto")
 })

@@ -26,8 +26,9 @@ and a popup with every fan the kernel reports and its speed, temperatures by gro
   - **Auto** (the default, when there are two or more): Performance while the charger is plugged in (put
     back at once if something else switches it); on battery the quietest profile while the computer
     rests, medium while it works (load or 70°+), never the loudest, changed only after its reason held 20 s.
-    If the Max helper is installed, the popup asks once whether Auto may use it (off until you allow it;
-    click Auto again to change the answer, or use the `autoFans` setting). Allowed, it also runs the fans at full speed when the processor averages 75° or
+    If the Max helper is installed, the popup asks whether Auto may use it (off until you say yes).
+    One yes is enough; after a no, it asks again when you next click Auto. The `autoFans` setting takes the
+    yes back. Allowed, it also runs the fans at full speed when the processor averages 75° or
     more over half a minute, and hands them back at 60°, after a minute at least;
   - **Max**, only where a full-speed switch exists: fans at full speed. The first click opens the
     installer of a small root helper — your password is the only thing to type — and Max turns on as

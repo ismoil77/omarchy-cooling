@@ -2,7 +2,7 @@
 
 ## 1.6.2
 
-- The popup asks once whether Auto may run the fans, with Allow and Don't allow. After the answer, the text and the button are gone. Click Auto again to change the answer.
+- The popup asks whether Auto may run the fans, and the question is gone once you answer. One yes is enough. After a no, it asks again when you next click Auto. To take a yes back, turn off "Let Auto run the fans at full speed" in the plugin's settings.
 - If you already allowed it in 1.6.1, it stays allowed and nothing is asked.
 
 ## 1.6.1

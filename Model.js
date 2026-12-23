@@ -236,9 +236,9 @@ var FANS_FULL_FROM = 75
 var FANS_AUTO_FROM = 60
 var FANS_MIN_MS = 60000
 // Whether the popup asks if Auto may run the fans: only with the helper in place
-// and Auto on, until it is answered, or when asked for again.
+// and Auto on. A yes ends it for good; after a no, the next click on Auto asks again.
 function askAutoFans(canRun, autoPicked, allowed, answered, again) {
-  return canRun && autoPicked && (again || (!allowed && !answered))
+  return canRun && autoPicked && !allowed && (again || !answered)
 }
 
 function autoFans(full, mean, ranMs) {

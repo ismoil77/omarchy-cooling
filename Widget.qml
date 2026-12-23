@@ -60,7 +60,7 @@ Panel {
     // Turned off while Auto had the fans at full speed: give them back.
     if (!autoFansOn && modeSetting === "auto" && (maxOn || helperProc.running)) runHelper("auto")
   }
-  // The popup asks for that yes once; a click on the lit Auto brings the question back.
+  // One yes is enough; after a no, the next click on Auto asks again.
   readonly property bool autoFansAnswered: setting("autoFansAnswered", false) === true
   property bool autoFansAgain: false
   readonly property bool autoFansAsking: Model.askAutoFans(!!(found && found.maxFan && found.helper), selected === "auto", autoFansOn, autoFansAnswered, autoFansAgain)
@@ -559,7 +559,7 @@ Panel {
                     selected: root.selected === modelData
                     danger: modelData === "max" && root.selected === "max"
                     onClicked: {
-                      root.autoFansAgain = modelData === "auto" && root.selected === "auto" && !root.autoFansAsking
+                      root.autoFansAgain = modelData === "auto"
                       root.chooseMode(modelData)
                     }
                   }
@@ -585,8 +585,8 @@ Panel {
                 wrapMode: Text.WordWrap
               }
 
-              // The separate yes for Auto and the root helper: asked once, when Auto is
-              // on, and gone after the answer. A click on the lit Auto asks again.
+              // The separate yes for Auto and the root helper: asked when Auto is on,
+              // gone after the answer. The settings can take a yes back.
               Text {
                 visible: root.autoFansAsking
                 width: parent.width
@@ -600,8 +600,8 @@ Panel {
               Kit.ActionRow {
                 visible: root.autoFansAsking
                 width: parent.width
-                Kit.ActionButton { look: skin; compact: true; text: root.tr("autoFansAllow"); selected: root.autoFansOn; onClicked: root.answerAutoFans(true) }
-                Kit.ActionButton { look: skin; compact: true; text: root.tr("autoFansForbid"); selected: root.autoFansAnswered && !root.autoFansOn; onClicked: root.answerAutoFans(false) }
+                Kit.ActionButton { look: skin; compact: true; text: root.tr("yes"); onClicked: root.answerAutoFans(true) }
+                Kit.ActionButton { look: skin; compact: true; text: root.tr("no"); onClicked: root.answerAutoFans(false) }
               }
 
               Text {
