@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "id": "ismoil.fans",
   "name": "Cooling",
-  "version": "1.5.3",
+  "version": "1.6.0",
   "author": "ismoil",
   "license": "MIT",
-  "description": "Fans and temperatures on any machine, with the power modes it offers: Auto switches to Performance as soon as the charger is plugged in (and back to it if another program changes the mode); on battery it is quiet at rest and medium at work. Max spins the fans to full speed (optional root helper). Says so when Linux sees no fan. No process per reading. English and Russian.",
+  "description": "Fans and temperatures on any machine, with the power modes it offers: Auto switches to Performance as soon as the charger is plugged in (and back to it if another program changes the mode); on battery it is quiet at rest and medium at work. If the processor stays hot, Auto also runs the fans at full speed until it cools (needs the Max helper). Max spins the fans to full speed (optional root helper). Says so when Linux sees no fan. No process per reading. English and Russian.",
   "kinds": [
     "bar-widget"
   ],
@@ -35,7 +35,7 @@
           "manual"
         ],
         "defaultValue": "auto",
-        "description": "auto: on the charger Performance at once, set again if another program changes the mode; on battery quiet while the computer rests, medium while it works. manual: the mode you click stays."
+        "description": "auto: on the charger Performance at once, set again if another program changes the mode; on battery quiet while the computer rests, medium while it works. Once the Max helper is installed, Auto runs the fans at full speed while the processor stays hot. manual: the mode you click stays."
       },
       {
         "key": "language",

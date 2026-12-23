@@ -81,7 +81,8 @@ Panel {
   // The button just clicked shows at once; the system's answer replaces it
   // as soon as it is read (at the latest after 6 s).
   property string wanted: ""
-  readonly property string fromSystem: maxOn ? "max"
+  // Auto may run the fans at full speed itself: that is still Auto, not Max.
+  readonly property string fromSystem: maxOn && modeSetting !== "auto" ? "max"
     : modeSetting === "auto" && modes.indexOf("auto") >= 0 ? "auto" : active
   readonly property string selected: wanted !== "" ? wanted : fromSystem
   // The system applies a mode a moment after the command returns: the click
@@ -96,8 +97,12 @@ Panel {
   property var history: []
   // A level line where "hot" starts, across the whole chart.
   readonly property var hotLine: { var h = Model.chartShare(Model.hotFrom(cpu), cpu), out = []; for (var i = 0; i < Model.SAMPLES; i++) out.push(h); return out }
+  // The last half minute of readings: the bar and the header show the mean of
+  // the last seconds, Auto decides by the whole of it. The chart keeps the peaks.
+  property var readings: []
+  readonly property var shownTemp: readings.length > 0 ? Model.meanOver(readings, Model.SHOWN_MS) : cpu ? cpu.main : null
   readonly property var fans: Model.fanRows(cfg, found ? found.fans : [], fanValues, peaks)
-  readonly property string heat: Model.level(cpu)
+  readonly property string heat: Model.level(cpu ? { main: shownTemp, hottest: null, crit: cpu.crit } : null)
   readonly property string kitLevel: Model.kitLevel(heat)
   readonly property var nvidia: found ? found.gpus.filter(function(g) { return g.vendor === "nvidia" })[0] || null : null
 
@@ -180,8 +185,9 @@ Panel {
         if (v !== null && v > (p[found.fans[i].path] || 0)) { p[found.fans[i].path] = v; changed = true }
       }
       if (changed) peaks = p
-      if (pwmFile.path !== "") { pwmFile.reload(); pwmText = pwmFile.text() }
     }
+    if (cpu) readings = Model.addReading(readings, Date.now(), cpu.main)
+    if (busy || modeSetting === "auto") readFansFull()
     // The mode in force and the load matter while Auto decides, or while seen.
     if (busy || modeSetting === "auto") {
       if (platformFile.path !== "") { platformFile.reload(); platformText = platformFile.text() }
@@ -196,13 +202,36 @@ Panel {
     autoStep()
   }
 
+  function readFansFull() {
+    if (pwmFile.path === "") return
+    pwmFile.reload()
+    var was = maxOn
+    pwmText = pwmFile.text()
+    if (maxOn && !was) fullSince = Date.now()
+  }
+
+  // Auto and the fans, through the Max helper when it is installed: Auto never
+  // opens the installer, and after a failure it waits for a click on a mode.
+  property real fullSince: 0
+  property bool autoFansFailed: false
+  function autoFansStep(mean) {
+    if (autoFansFailed || helperProc.running || !found.maxFan) return
+    var want = Model.autoFans(maxOn, mean, Date.now() - fullSince)
+    if (!want) return
+    if (!helperOk) { helperFile.reload(); helperText = helperFile.text() }
+    if (helperOk) runHelper(want, true)
+  }
+
   // Auto: on the charger Performance at once, whoever changed it; on battery, or
   // where there is no Performance, quiet while the computer rests, medium while
   // it works, a change only after its reason held for 20 s.
   function autoStep() {
-    if (selected !== "auto" || setProc.running) { pending = ""; return }
+    if (selected !== "auto") { pending = ""; return }
+    var mean = Model.steadyTemp(readings)
+    autoFansStep(mean)
+    if (setProc.running) { pending = ""; return }
     var onAc = !UPower.onBattery
-    var target = Model.autoTarget(cpu ? cpu.main : null, load, cpus, profiles.available, onAc)
+    var target = Model.autoTarget(mean !== null ? mean : cpu ? cpu.main : null, load, cpus, profiles.available, onAc)
     if (!target || target === active) { pending = ""; return }
     if (Model.autoAtOnce(target, onAc)) { pending = ""; setProfile(target); return }
     if (pending !== target) { pending = target; pendingSince = Date.now(); return }
@@ -218,6 +247,8 @@ Panel {
   // A button: Auto, a profile of this machine, or Max.
   function chooseMode(m) {
     if (modes.indexOf(m) < 0) return
+    autoFansFailed = false
+    readFansFull()
     if (m !== "max") maxAfterInstall = false
     if (m === "max") {
       helperFile.reload()
@@ -229,7 +260,8 @@ Panel {
       if (profiles.available.indexOf("performance") >= 0) setProfile("performance")
       return
     }
-    if (maxOn) runHelper("auto")
+    // Also while the helper still runs: it may be turning Max on right now.
+    if (maxOn || helperProc.running) runHelper("auto")
     wanted = m; wantedReset.restart()
     if (m === "auto") { saveMode("auto"); pending = ""; Qt.callLater(poll); return }
     saveMode("manual")
@@ -237,9 +269,13 @@ Panel {
   }
 
   property string helperArg: ""
-  function runHelper(arg) {
-    if (helperProc.running) return
+  property bool helperByAuto: false
+  property string helperNext: ""
+  function runHelper(arg, byAuto) {
+    // One at a time: the last click made meanwhile runs next.
+    if (helperProc.running) { helperNext = arg; return }
     helperArg = arg
+    helperByAuto = byAuto === true
     helperProc.command = ["pkexec", "/usr/local/libexec/ismoil-fans-max", arg]
     helperProc.running = true
   }
@@ -251,7 +287,9 @@ Panel {
       // Max was clicked and the helper failed (an old one without the polkit
       // rule): put the current one in place once, then Max turns on. A failed
       // "auto" only logs: nothing is installed without a click on Max.
-      if (code !== 0) {
+      if (root.helperNext !== "") { var next = root.helperNext; root.helperNext = ""; root.runHelper(next); return }
+      if (code !== 0 && root.helperByAuto) root.autoFansFailed = true
+      else if (code !== 0) {
         root.wanted = ""
         if (root.helperArg === "max" && root.helperFailed !== root.helperText) {
           root.helperFailed = root.helperText
@@ -374,7 +412,7 @@ Panel {
     // What the widget sees, for checking it without opening the popup.
     function state(): string {
       return JSON.stringify({ modes: root.modes, selected: root.selected, active: root.active, maxOn: root.maxOn,
-                              mode: root.modeSetting, cpu: root.cpu ? Math.round(root.cpu.main) : null, load: root.load, cpus: root.cpus })
+                              mode: root.modeSetting, cpu: root.cpu ? Math.round(root.cpu.main) : null, mean: Model.steadyTemp(root.readings), load: root.load, cpus: root.cpus })
     }
   }
 
@@ -387,12 +425,12 @@ Panel {
     anchors.fill: parent
     bar: root.bar
     text: root.icon
-    labelText: root.vertical || !root.cpu ? "" : Model.deg(root.cpu.main)
+    labelText: root.vertical || !root.cpu ? "" : Model.deg(root.shownTemp)
     active: root.heat !== "calm"
     activeColor: root.levelBase
     // Omarchy 4.6 BarIconButton adds the label's width itself (fixedWidth = slotSize + labelExtent).
     slotSize: Style.bar.iconSlot
-    tooltipText: root.opened ? "" : Model.tooltip(root.cfg, root.cpu)
+    tooltipText: root.opened ? "" : Model.tooltip(root.cfg, root.cpu ? { main: root.shownTemp } : null)
     onPressed: function(b) {
       if (b === Qt.RightButton) { root.readProfiles(); root.nextProfile() }
       else root.toggle()
@@ -449,7 +487,7 @@ Panel {
               look: skin
               glyph: root.icon
               name: root.tr("title")
-              value: root.cpu ? Model.deg(root.cpu.main) : "—"
+              value: root.cpu ? Model.deg(root.shownTemp) : "—"
               say: !root.found ? root.tr("reading") : Model.headerSay(root.cfg, root.fans)
               chip: root.cpu ? root.tr(root.heat) : ""
               tone: skin.levelFill(root.kitLevel)
@@ -490,7 +528,7 @@ Panel {
                     compact: true
                     text: Model.modeLabel(root.cfg, modelData)
                     selected: root.selected === modelData
-                    danger: modelData === "max" && root.maxOn
+                    danger: modelData === "max" && root.selected === "max"
                     onClicked: root.chooseMode(modelData)
                   }
                 }
@@ -507,9 +545,9 @@ Panel {
                 width: parent.width
                 height: modeNowHeld.size
                 textFormat: Text.PlainText
-                text: root.maxOn ? root.tr("maxNow")
-                    : root.selected === "auto" && root.active !== "" ? root.tr("autoNow", { mode: Model.modeLabel(root.cfg, root.active).toLowerCase() }) : ""
-                color: root.maxOn ? skin.badText : skin.dim
+                text: root.selected === "max" && root.maxOn ? root.tr("maxNow")
+                    : root.selected === "auto" && root.active !== "" ? root.tr(root.maxOn ? "autoFull" : "autoNow", { mode: Model.modeLabel(root.cfg, root.active).toLowerCase() }) : ""
+                color: root.selected === "max" && root.maxOn ? skin.badText : skin.dim
                 font.family: skin.fontFamily
                 font.pixelSize: skin.small
                 wrapMode: Text.WordWrap

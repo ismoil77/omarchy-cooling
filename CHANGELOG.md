@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.0
+
+- Auto cools too: when the processor averages 75° or more over half a minute, it runs the fans at full speed, and gives them back once the average is down to 60° and a minute has passed. It uses the helper that Max installs; without it, Auto leaves the fans alone.
+- The bar and the header show the average of the last 10 seconds. A processor can jump from 60° to 95° and back in about a second, and the figure jumped with it. The chart still keeps the peaks.
+- On battery, a short dip in temperature no longer restarts Auto's 20 s wait.
+- Clicking another mode while Max was still turning on was ignored and left the fans at full speed. The last click now runs next.
+
 ## 1.5.3
 
 - Kit 2.9.1: hovering a button no longer makes it look pressed for a moment.
