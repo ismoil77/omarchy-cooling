@@ -127,3 +127,24 @@ test("the chart runs from 30° to the processor's limit, the hot line inside it"
   assert.ok(M.chartShare(M.hotFrom(cpu), cpu) < 1)
   assert.equal(M.level({ main: 90, hottest: 90, crit: 100 }), "hot")
 })
+
+test("one spike does not move the shown figure or Auto; steady heat does", () => {
+  let list = []
+  for (let s = 0; s <= 30; s += 3) list = M.addReading(list, s * 1000, s % 15 === 0 ? 92 : 55)
+  assert.ok(M.steadyTemp(list) < 70)
+  let hot = []
+  for (let s = 0; s <= 30; s += 3) hot = M.addReading(hot, s * 1000, 88)
+  assert.equal(M.steadyTemp(hot), 88)
+  assert.equal(M.steadyTemp(hot.slice(0, 3)), null, "too little seen yet")
+  assert.equal(M.addReading(hot, 500000, 50).length, 1, "after a sleep it starts anew")
+  assert.equal(M.meanOver([], 1000), null)
+})
+
+test("auto fans: full when it stays hot, automatic once cool and a minute has passed", () => {
+  assert.equal(M.autoFans(false, 85, 0), "max")
+  assert.equal(M.autoFans(false, 66, 0), null)
+  assert.equal(M.autoFans(false, null, 0), null)
+  assert.equal(M.autoFans(true, 70, 999999), null, "in between: keep them")
+  assert.equal(M.autoFans(true, 55, 30000), null, "not yet a minute")
+  assert.equal(M.autoFans(true, 55, 60000), "auto")
+})

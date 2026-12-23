@@ -25,7 +25,9 @@ and a popup with every fan the kernel reports and its speed, temperatures by gro
     (power-saver → Quiet, balanced → Medium, performance → Powerful; an unknown name as it is);
   - **Auto** (the default, when there are two or more): Performance while the charger is plugged in (put
     back at once if something else switches it); on battery the quietest profile while the computer
-    rests, medium while it works (load or 70°+), never the loudest, changed only after its reason held 20 s;
+    rests, medium while it works (load or 70°+), never the loudest, changed only after its reason held 20 s.
+    With the Max helper installed it also runs the fans at full speed when the processor averages 75° or
+    more over half a minute, and hands them back at 60°, after a minute at least;
   - **Max**, only where a full-speed switch exists: fans at full speed. The first click opens the
     installer of a small root helper — your password is the only thing to type — and Max turns on as
     soon as it is in place; after that it needs no password. Where it works:
@@ -40,6 +42,7 @@ and a popup with every fan the kernel reports and its speed, temperatures by gro
     Graphics cards are never touched. With none of these the Max button does not appear.
   - The mode shown is read from `platform_profile`, so it is always the one in force.
   - Right click on the bar steps through the modes (Max left out).
+- The figure in the bar is the average of the last 10 seconds: one reading can be 30° off the next.
 - Colours: cool, warm from 75°, hot near the processor's limit (or 90°).
 
 ## Light on the system
@@ -48,7 +51,7 @@ and a popup with every fan the kernel reports and its speed, temperatures by gro
 place every `interval` seconds, with no process. The chart keeps every fifth second of the same readings. While the popup is closed only the processor's
 sensors are read (plus the load and the mode in force while Auto decides); fans, SSD and board wait for
 the popup, which is built the first time it opens. In Auto the widget runs `powerprofilesctl set` when
-it changes the mode, and nothing else.
+it changes the mode and the Max helper when it switches the fans, and nothing else.
 
 ## The Max helper (optional)
 

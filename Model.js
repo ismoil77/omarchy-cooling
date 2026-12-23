@@ -60,6 +60,40 @@ function groups(temps, values) {
   return out
 }
 
+// The processor jumps 20-40 degrees within a second whenever one core works hard,
+// so one reading says little. Readings of the last MEAN_MS: { at, t }.
+var SHOWN_MS = 10000
+var MEAN_MS = 30000
+
+function addReading(list, at, t) {
+  if (t === null || t === undefined) return list
+  var last = list.length ? list[list.length - 1] : null
+  // After a sleep the old ones are from another time.
+  if (last && (at < last.at || at - last.at > MEAN_MS)) list = []
+  return list.filter(function(r) { return at - r.at <= MEAN_MS }).concat([{ at: at, t: t }])
+}
+
+// The mean over the last `ms`, each reading weighted by how long it stood (the
+// polling is faster while the popup is open). null when nothing was read.
+function meanOver(list, ms) {
+  if (list.length === 0) return null
+  var end = list[list.length - 1].at
+  var sum = 0, time = 0
+  for (var i = 1; i < list.length; i++) {
+    if (end - list[i].at >= ms) continue
+    var from = Math.max(list[i - 1].at, end - ms)
+    sum += list[i].t * (list[i].at - from)
+    time += list[i].at - from
+  }
+  return time > 0 ? sum / time : list[list.length - 1].t
+}
+
+// The mean Auto decides by: null until most of the window has been seen.
+function steadyTemp(list) {
+  if (list.length < 2 || list[list.length - 1].at - list[0].at < MEAN_MS * 0.8) return null
+  return meanOver(list, MEAN_MS)
+}
+
 // The temperature "hot" starts at.
 function hotFrom(cpu) { return cpu && cpu.crit ? Math.min(90, cpu.crit - 10) : 90 }
 
@@ -192,6 +226,19 @@ function autoTarget(cpu, load, cpus, available, onAc) {
   if (share > 0.5 || (cpu !== null && cpu >= 70)) return busyOne
   if (share < 0.25 && (cpu === null || cpu < 60)) return quiet
   return null
+}
+
+// Auto and the fans: full speed when the processor stays hot, back to automatic
+// once it has cooled and they ran at least a minute, so they do not flip to and fro.
+//   full: at full speed now, mean: steadyTemp, ranMs: how long they have been.
+// "max", "auto" or null = leave them.
+var FANS_FULL_FROM = 75
+var FANS_AUTO_FROM = 60
+var FANS_MIN_MS = 60000
+function autoFans(full, mean, ranMs) {
+  if (mean === null) return null
+  if (!full) return mean >= FANS_FULL_FROM ? "max" : null
+  return mean <= FANS_AUTO_FROM && ranMs >= FANS_MIN_MS ? "auto" : null
 }
 
 // Only the charger's Performance is set without waiting. A machine without that
