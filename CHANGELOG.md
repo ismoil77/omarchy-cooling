@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.1
+
+- Auto runs the fans only if you allow it. The permission is off by default, also after an update from 1.6.0, and has its own button in the popup and its own setting. Without it, only your click on a mode starts the root helper.
+- Taking the permission back while Auto has the fans at full speed returns them to automatic.
+
 ## 1.6.0
 
 - Auto cools too: when the processor averages 75° or more over half a minute, it runs the fans at full speed, and gives them back once the average is down to 60° and a minute has passed. It uses the helper that Max installs; without it, Auto leaves the fans alone.
