@@ -4,6 +4,7 @@
 
 - Auto runs the fans only if you allow it. The permission is off by default, also after an update from 1.6.0, and has its own button in the popup and its own setting. Without it, only your click on a mode starts the root helper.
 - Taking the permission back while Auto has the fans at full speed returns them to automatic.
+- If 1.6.0 had the fans at full speed when you updated, they stay there and the popup shows Max. Click Auto once to hand them back.
 
 ## 1.6.0
 
