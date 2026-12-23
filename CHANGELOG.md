@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.2
+
+- The popup asks whether Auto may run the fans, and the question is gone once you answer. One yes is enough. After a no, it asks again when you next click Auto. To take a yes back, turn off "Let Auto run the fans at full speed" in the plugin's settings.
+- If you already allowed it in 1.6.1, it stays allowed and nothing is asked.
+
 ## 1.6.1
 
 - Auto runs the fans only if you allow it. The permission is off by default, also after an update from 1.6.0, and has its own button in the popup and its own setting. Without it, only your click on a mode starts the root helper.
