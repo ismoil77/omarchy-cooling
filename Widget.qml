@@ -52,6 +52,14 @@ Panel {
   property var profiles: ({ active: "", available: [] })
   // "auto" (the widget picks quiet or medium) or "manual" (what was clicked stays).
   readonly property string modeSetting: String(setting("mode", "auto"))
+  // Auto may start the root helper only after a separate yes: off until it is
+  // turned on in the popup or the settings, also after an update.
+  readonly property bool autoFansOn: setting("autoFans", false) === true
+  onAutoFansOnChanged: {
+    autoFansFailed = false
+    // Turned off while Auto had the fans at full speed: give them back.
+    if (!autoFansOn && modeSetting === "auto" && (maxOn || helperProc.running)) runHelper("auto")
+  }
   property string platformText: ""
   property string pwmText: ""
   property real load: 0
@@ -81,8 +89,8 @@ Panel {
   // The button just clicked shows at once; the system's answer replaces it
   // as soon as it is read (at the latest after 6 s).
   property string wanted: ""
-  // Auto may run the fans at full speed itself: that is still Auto, not Max.
-  readonly property string fromSystem: maxOn && modeSetting !== "auto" ? "max"
+  // Auto may run the fans at full speed itself, once allowed: that is still Auto, not Max.
+  readonly property string fromSystem: maxOn && !(modeSetting === "auto" && autoFansOn) ? "max"
     : modeSetting === "auto" && modes.indexOf("auto") >= 0 ? "auto" : active
   readonly property string selected: wanted !== "" ? wanted : fromSystem
   // The system applies a mode a moment after the command returns: the click
@@ -210,12 +218,12 @@ Panel {
     if (maxOn && !was) fullSince = Date.now()
   }
 
-  // Auto and the fans, through the Max helper when it is installed: Auto never
+  // Auto and the fans, only when allowed (autoFansOn) and through the installed Max helper: Auto never
   // opens the installer, and after a failure it waits for a click on a mode.
   property real fullSince: 0
   property bool autoFansFailed: false
   function autoFansStep(mean) {
-    if (autoFansFailed || helperProc.running || autoFansTurn.running || !found.maxFan) return
+    if (!autoFansOn || autoFansFailed || helperProc.running || autoFansTurn.running || !found.maxFan) return
     if (Model.autoFans(maxOn, mean, Date.now() - fullSince)) { autoFansTurn.interval = 1 + Math.round(Math.random() * 2500); autoFansTurn.restart() }
   }
 
@@ -224,7 +232,7 @@ Panel {
   Timer {
     id: autoFansTurn
     onTriggered: {
-      if (root.selected !== "auto" || helperProc.running) return
+      if (!root.autoFansOn || root.selected !== "auto" || helperProc.running) return
       root.readFansFull()
       var want = Model.autoFans(root.maxOn, Model.steadyTemp(root.readings), Date.now() - root.fullSince)
       if (!want) return
@@ -249,8 +257,9 @@ Panel {
     if (Date.now() - pendingSince >= autoHold) { pending = ""; setProfile(target) }
   }
 
-  function saveMode(value) {
-    settings = Object.assign({}, settings, { mode: value })
+  function saveMode(value) { saveSetting({ mode: value }) }
+  function saveSetting(change) {
+    settings = Object.assign({}, settings, change)
     if (bar && bar.shell && typeof bar.shell.updateEntryInline === "function")
       bar.shell.updateEntryInline(moduleName, settings)
   }
@@ -422,7 +431,7 @@ Panel {
     function nextMode(): void { root.nextProfile() }
     // What the widget sees, for checking it without opening the popup.
     function state(): string {
-      return JSON.stringify({ modes: root.modes, selected: root.selected, active: root.active, maxOn: root.maxOn,
+      return JSON.stringify({ modes: root.modes, selected: root.selected, active: root.active, maxOn: root.maxOn, autoFans: root.autoFansOn,
                               mode: root.modeSetting, cpu: root.cpu ? Math.round(root.cpu.main) : null, mean: Model.steadyTemp(root.readings), load: root.load, cpus: root.cpus })
     }
   }
@@ -562,6 +571,29 @@ Panel {
                 font.family: skin.fontFamily
                 font.pixelSize: skin.small
                 wrapMode: Text.WordWrap
+              }
+
+              // The separate yes for Auto and the root helper. Shown in every mode, so
+              // picking a mode does not move the popup.
+              Text {
+                visible: autoFansButton.visible
+                width: parent.width
+                textFormat: Text.PlainText
+                text: root.tr("autoFansSay")
+                color: skin.dim
+                font.family: skin.fontFamily
+                font.pixelSize: skin.small
+                wrapMode: Text.WordWrap
+              }
+              Kit.ActionButton {
+                id: autoFansButton
+                visible: !!(root.found && root.found.maxFan && root.found.helper)
+                width: parent.width
+                look: skin
+                compact: true
+                sizeSamples: [root.tr("autoFansAllow"), root.tr("autoFansForbid")]
+                text: root.tr(root.autoFansOn ? "autoFansForbid" : "autoFansAllow")
+                onClicked: root.saveSetting({ autoFans: !root.autoFansOn })
               }
 
               Text {

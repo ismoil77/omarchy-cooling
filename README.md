@@ -26,7 +26,8 @@ and a popup with every fan the kernel reports and its speed, temperatures by gro
   - **Auto** (the default, when there are two or more): Performance while the charger is plugged in (put
     back at once if something else switches it); on battery the quietest profile while the computer
     rests, medium while it works (load or 70°+), never the loudest, changed only after its reason held 20 s.
-    With the Max helper installed it also runs the fans at full speed when the processor averages 75° or
+    If you allow it (a button in the popup, or the `autoFans` setting; off by default) and the Max helper
+    is installed, it also runs the fans at full speed when the processor averages 75° or
     more over half a minute, and hands them back at 60°, after a minute at least;
   - **Max**, only where a full-speed switch exists: fans at full speed. The first click opens the
     installer of a small root helper — your password is the only thing to type — and Max turns on as
@@ -51,7 +52,7 @@ and a popup with every fan the kernel reports and its speed, temperatures by gro
 place every `interval` seconds, with no process. The chart keeps every fifth second of the same readings. While the popup is closed only the processor's
 sensors are read (plus the load and the mode in force while Auto decides); fans, SSD and board wait for
 the popup, which is built the first time it opens. In Auto the widget runs `powerprofilesctl set` when
-it changes the mode and the Max helper when it switches the fans, and nothing else.
+it changes the mode, the Max helper when it switches the fans (only if you allowed it), and nothing else.
 
 ## The Max helper (optional)
 
@@ -92,6 +93,7 @@ Without Max nothing else is left behind.
 | Setting | Default | |
 |---|---|---|
 | `mode` | auto | `auto`: the widget switches the power profile itself: Performance on the charger, on battery quiet at rest and medium at work; `manual`: the mode you click stays. Clicking a mode sets this. |
+| `autoFans` | false | lets Auto start the Max helper, as root and without asking each time, while the processor stays hot |
 | `interval` | 3 | seconds between reads |
 | `language` | auto | `en`, `ru`, or the system locale |
 | `textSize` | Normal | Normal, Large, Extra large |
